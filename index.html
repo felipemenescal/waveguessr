@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111827"><title>Wavelength — Colour Guessing Game</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d31;--panel2:#1c2740;--text:#f3f4f6;--muted:#aab4c8;--accent:#78a9ff;--accent2:#a8c7ff;--border:#34415d;--danger:#ff9c9c}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:28px 16px;background:radial-gradient(ellipse at top,#172443 0,var(--bg) 55%);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(760px,100%);margin:0 auto}header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
+h1{font-size:clamp(1.8rem,5vw,2.5rem);margin:0;letter-spacing:-.04em}h2{margin:0 0 12px;font-size:1.35rem}p{margin:8px 0}a{color:var(--accent2)}.sub{color:var(--muted);margin-top:3px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:clamp(18px,4vw,28px);box-shadow:0 16px 50px #0005}.hidden{display:none!important}
+.choice-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}.choice{border:1px solid var(--border);border-radius:14px;padding:15px;background:var(--panel2);cursor:pointer;display:block}
+.choice:has(input:checked){border-color:var(--accent);outline:2px solid #78a9ff33}.choice input{accent-color:var(--accent);margin-right:8px}.choice strong{display:block;margin-bottom:5px}.choice small{display:block;color:var(--muted)}
+.swatch{height:clamp(210px,36vw,300px);border-radius:15px;border:1px solid #ffffff22;margin:18px 0 22px;background:#777;box-shadow:inset 0 0 30px #0001}
+.roundline{display:flex;justify-content:space-between;gap:12px;color:var(--muted)}label{display:block;font-weight:650;margin:16px 0 7px}
+input[type=number]{width:100%;padding:13px 14px;border-radius:10px;border:1px solid var(--border);background:#0d1527;color:var(--text);font:inherit;font-size:1.1rem}
+input[type=number]:focus{outline:2px solid var(--accent);border-color:transparent}.hint{color:var(--muted);font-size:.9rem}.error{color:var(--danger);min-height:1.5em;margin-top:7px}
+button{border:0;border-radius:11px;padding:12px 18px;cursor:pointer;background:var(--accent);color:#071225;font:inherit;font-weight:750}button:hover{filter:brightness(1.08)}
+button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:3px}.secondary{background:#2b3855;color:var(--text);border:1px solid var(--border)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.bar{height:7px;background:#293650;border-radius:99px;overflow:hidden;margin:18px 0}.bar>div{height:100%;background:var(--accent);width:20%;transition:width .2s}
+.results{width:100%;border-collapse:collapse;margin-top:16px;font-variant-numeric:tabular-nums}.results th,.results td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--border)}.results th{color:var(--muted);font-weight:600}
+.score-total{font-size:2rem;font-weight:800;margin:8px 0}.algorithm-link{font-size:.95rem}
+@media(max-width:520px){header{align-items:flex-start;flex-direction:column}.choice-row{grid-template-columns:1fr}.results th,.results td{padding:8px 4px;font-size:.9rem}}
+</style></head>
+<body><main>
+<header><div><h1>Wavelength</h1><p class="sub">How accurately can you identify the wavelength from its colour?</p></div><a class="algorithm-link" href="algorithm.html">How the colours are calculated ↗</a></header>
+<section id="setup" class="panel"><h2>Choose your difficulty</h2><p class="sub">Each game has five rounds. The wavelength range is 380–700 nm.</p>
+<div class="choice-row">
+<label class="choice"><input type="radio" name="difficulty" value="standard" checked><strong>Standard</strong><small>Linear scoring. Points decrease steadily with wavelength error.</small></label>
+<label class="choice"><input type="radio" name="difficulty" value="merciless"><strong>Merciless</strong><small>Exponential scoring. Small errors matter much more; precision is rewarded.</small></label>
+</div><p class="hint">The selected difficulty remains fixed for all five rounds.</p><div class="actions"><button id="startBtn">Start game</button></div></section>
+
+<section id="game" class="panel hidden" aria-live="polite">
+<div class="roundline"><span id="roundLabel">Round 1 of 5</span><span id="difficultyLabel">Standard</span></div>
+<div class="bar"><div id="progress"></div></div><div id="swatch" class="swatch" role="img" aria-label="A colour corresponding to an unknown wavelength"></div>
+<p>Enter your estimate of the wavelength represented by this colour.</p>
+<form id="guessForm" novalidate><label for="guessInput">Your estimate (nm)</label>
+<input id="guessInput" type="number" inputmode="numeric" min="380" max="700" step="1" placeholder="e.g. 532" autocomplete="off" required>
+<div class="hint">Enter a whole number from 380 to 700 nm. You can press Enter to submit.</div><div id="inputError" class="error" role="alert"></div><button type="submit" id="submitBtn">Submit estimate</button></form></section>
+
+<section id="results" class="panel hidden"><h2>Game complete</h2><p id="resultDifficulty" class="sub"></p><div class="score-total" id="totalScore">0 / 500</div><p id="resultSummary" class="sub"></p>
+<table class="results"><thead><tr><th>Round</th><th>Target</th><th>Your guess</th><th>Error</th><th>Points</th></tr></thead><tbody id="resultsBody"></tbody></table>
+<div class="actions"><button id="againBtn">Play again</button><button id="changeBtn" class="secondary">Change difficulty</button></div></section>
+<p class="hint" style="text-align:center;margin-top:20px">Colour reproduction depends on the display and viewing conditions; this is an RGB approximation, not calibrated monochromatic light.</p>
+</main>
+<script>
+"use strict";
+const MIN_WAVELENGTH=380,MAX_WAVELENGTH=700,ROUNDS=5,MAX_POINTS=100,MAX_ERROR_NM=100,MERCILESS_DECAY_NM=25;
+function gaussian(x,alpha,mu,sigma1,sigma2){const sigma=x<mu?sigma1:sigma2;return alpha*Math.exp(-0.5*((x-mu)/sigma)**2)}
+function cieXyzFromWavelength(wavelengthNm){
+ const wl=wavelengthNm;
+ const X=gaussian(wl,1.056,599.8,37.9,31.0)+gaussian(wl,0.362,442.0,16.0,26.7)-gaussian(wl,0.065,501.1,20.4,26.2);
+ const Y=gaussian(wl,0.821,568.8,46.9,40.5)+gaussian(wl,0.286,530.9,16.3,31.1);
+ const Z=gaussian(wl,1.217,437.0,11.8,36.0)+gaussian(wl,0.681,459.0,26.0,13.8);
+ return [X,Y,Z];
+}
+function gammaCorrect(c){if(c<=0)return 0;if(c<=0.0031308)return 12.92*c;return 1.055*(c**(1/2.4))-0.055}
+// Match Python round() (ties-to-even) for the non-negative RGB channel values.
+function pythonRoundPositive(value){const floor=Math.floor(value),fraction=value-floor;if(fraction<0.5)return floor;if(fraction>0.5)return floor+1;return floor%2===0?floor:floor+1}
+function wavelengthToRgb(wavelengthNm){
+ const [X,Y,Z]=cieXyzFromWavelength(wavelengthNm);
+ let r=3.2406*X-1.5372*Y-0.4986*Z,g=-0.9689*X+1.8758*Y+0.0415*Z,b=0.0557*X-0.2040*Y+1.0570*Z;
+ r=Math.max(0,r);g=Math.max(0,g);b=Math.max(0,b);const m=Math.max(r,g,b);
+ if(m>0){r/=m;g/=m;b/=m}
+ return [r,g,b].map(c=>pythonRoundPositive(255*Math.min(Math.max(gammaCorrect(c),0),1)));
+}
+function calculateStandardScore(errorNm){return Math.round(Math.max(0,MAX_POINTS*(1-errorNm/MAX_ERROR_NM)))}
+function calculateMercilessScore(errorNm){
+ const endpoint=Math.exp(-MAX_ERROR_NM/MERCILESS_DECAY_NM);
+ const normalized=(Math.exp(-errorNm/MERCILESS_DECAY_NM)-endpoint)/(1-endpoint);
+ return Math.round(Math.max(0,Math.min(MAX_POINTS,MAX_POINTS*normalized)));
+}
+function calculateScore(errorNm,mode){return mode==="merciless"?calculateMercilessScore(errorNm):calculateStandardScore(errorNm)}
+function makeTargets(){
+ // Sample one target in each of five equal-width wavelength bands, then shuffle.
+ const width=(MAX_WAVELENGTH-MIN_WAVELENGTH+1)/ROUNDS;
+ const values=Array.from({length:ROUNDS},(_,i)=>{const low=Math.floor(MIN_WAVELENGTH+i*width),high=Math.floor(MIN_WAVELENGTH+(i+1)*width)-1;return low+Math.floor(Math.random()*(high-low+1))});
+ for(let i=values.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[values[i],values[j]]=[values[j],values[i]]}
+ return values;
+}
+const setupSection=document.getElementById("setup"),gameSection=document.getElementById("game"),resultsSection=document.getElementById("results");
+const swatch=document.getElementById("swatch"),roundLabel=document.getElementById("roundLabel"),difficultyLabel=document.getElementById("difficultyLabel"),progress=document.getElementById("progress");
+const guessInput=document.getElementById("guessInput"),inputError=document.getElementById("inputError"),guessForm=document.getElementById("guessForm");
+let difficulty="standard",targets=[],roundIndex=0,roundResults=[];
+function selectedDifficulty(){return document.querySelector('input[name="difficulty"]:checked').value}
+function beginGame(chosenDifficulty){difficulty=chosenDifficulty;targets=makeTargets();roundIndex=0;roundResults=[];setupSection.classList.add("hidden");resultsSection.classList.add("hidden");gameSection.classList.remove("hidden");showRound()}
+function showRound(){
+ const [r,g,b]=wavelengthToRgb(targets[roundIndex]);swatch.style.backgroundColor=`rgb(${r}, ${g}, ${b})`;
+ roundLabel.textContent=`Round ${roundIndex+1} of ${ROUNDS}`;difficultyLabel.textContent=difficulty==="merciless"?"Merciless":"Standard";
+ progress.style.width=`${((roundIndex+1)/ROUNDS)*100}%`;guessInput.value="";inputError.textContent="";guessInput.focus();
+}
+guessForm.addEventListener("submit",event=>{
+ event.preventDefault();const raw=guessInput.value.trim(),guess=Number(raw);
+ if(raw===""||!Number.isInteger(guess)||guess<MIN_WAVELENGTH||guess>MAX_WAVELENGTH){inputError.textContent="Please enter a whole number between 380 and 700 nm.";guessInput.focus();return}
+ const actual=targets[roundIndex],errorNm=Math.abs(guess-actual);
+ roundResults.push({round:roundIndex+1,actual,guess,errorNm,points:calculateScore(errorNm,difficulty)});
+ roundIndex++;if(roundIndex<ROUNDS)showRound();else showResults();
+});
+function showResults(){
+ gameSection.classList.add("hidden");resultsSection.classList.remove("hidden");
+ const total=roundResults.reduce((s,x)=>s+x.points,0),errors=roundResults.map(x=>x.errorNm);
+ const averageError=errors.reduce((s,x)=>s+x,0)/errors.length,bestError=Math.min(...errors);
+ document.getElementById("resultDifficulty").textContent=`Difficulty: ${difficulty==="merciless"?"Merciless":"Standard"}`;
+ document.getElementById("totalScore").textContent=`${total} / ${ROUNDS*MAX_POINTS}`;
+ document.getElementById("resultSummary").textContent=`Average absolute error: ${averageError.toFixed(1)} nm · Best round: ${bestError} nm error`;
+ const tbody=document.getElementById("resultsBody");tbody.replaceChildren();
+ roundResults.forEach(item=>{const tr=document.createElement("tr");[item.round,`${item.actual} nm`,`${item.guess} nm`,`${item.errorNm} nm`,item.points].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td)});tbody.appendChild(tr)});
+}
+document.getElementById("startBtn").addEventListener("click",()=>beginGame(selectedDifficulty()));
+document.getElementById("againBtn").addEventListener("click",()=>beginGame(difficulty));
+document.getElementById("changeBtn").addEventListener("click",()=>{resultsSection.classList.add("hidden");setupSection.classList.remove("hidden")});
+</script></body></html>

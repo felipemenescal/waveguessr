@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111827"><title>Colour algorithm — Wavelength</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d31;--text:#f3f4f6;--muted:#aab4c8;--accent:#a8c7ff;--border:#34415d}*{box-sizing:border-box}
+body{margin:0;padding:28px 16px;background:radial-gradient(ellipse at top,#172443 0,var(--bg) 55%);color:var(--text);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(850px,100%);margin:0 auto}.panel{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:clamp(18px,4vw,30px);box-shadow:0 16px 50px #0005}
+h1{font-size:clamp(1.8rem,5vw,2.5rem);line-height:1.15;letter-spacing:-.04em;margin:0 0 8px}h2{margin:28px 0 8px;font-size:1.25rem}p{margin:10px 0}a{color:var(--accent)}.muted{color:var(--muted)}
+code{background:#0b1426;padding:2px 5px;border-radius:5px}pre{overflow-x:auto;background:#0b1426;border:1px solid var(--border);padding:16px;border-radius:12px;font-size:.9rem;line-height:1.5}
+.note{border-left:3px solid var(--accent);padding:10px 14px;background:#1c2941;border-radius:0 9px 9px 0}
+</style></head><body><main><p><a href="index.html">← Back to Wavelength</a></p><section class="panel">
+<h1>How the colours are calculated</h1>
+<p class="muted">The game uses the wavelength-to-RGB procedure supplied with the project. It is not a generic rainbow lookup table.</p>
+<h2>1. Wavelength to CIE XYZ</h2>
+<p>For each wavelength λ (in nanometres), the code estimates the CIE tristimulus values X, Y and Z using sums of asymmetric Gaussian functions. Each Gaussian has amplitude α, centre μ, and separate widths on either side of its centre:</p>
+<pre>G(λ; α, μ, σ₁, σ₂) = α exp[-½ ((λ - μ) / σ)²]
+
+σ = σ₁, when λ &lt; μ
+σ = σ₂, when λ ≥ μ</pre>
+<p>The XYZ functions are:</p>
+<pre>X = G(λ; 1.056, 599.8, 37.9, 31.0)
+  + G(λ; 0.362, 442.0, 16.0, 26.7)
+  - G(λ; 0.065, 501.1, 20.4, 26.2)
+
+Y = G(λ; 0.821, 568.8, 46.9, 40.5)
+  + G(λ; 0.286, 530.9, 16.3, 31.1)
+
+Z = G(λ; 1.217, 437.0, 11.8, 36.0)
+  + G(λ; 0.681, 459.0, 26.0, 13.8)</pre>
+<h2>2. CIE XYZ to linear RGB</h2>
+<p>The estimated XYZ values are converted with this matrix:</p>
+<pre>r =  3.2406 X - 1.5372 Y - 0.4986 Z
+g = -0.9689 X + 1.8758 Y + 0.0415 Z
+b =  0.0557 X - 0.2040 Y + 1.0570 Z</pre>
+<p>Negative channel values are clipped to zero. All three channels are then divided by the largest channel, so the maximum channel is one (when at least one channel is positive).</p>
+<h2>3. Gamma correction</h2>
+<p>Each normalised linear RGB channel c is converted to display-encoded sRGB using:</p>
+<pre>c' = 12.92 c                         if c ≤ 0.0031308
+c' = 1.055 c^(1/2.4) - 0.055         otherwise</pre>
+<h2>4. 8-bit quantisation</h2>
+<p>Each channel is clamped to [0, 1], multiplied by 255, rounded to the nearest integer, and divided by 255 in the original Python routine. The browser displays the corresponding 8-bit RGB triplet.</p>
+<p class="note">The JavaScript implementation reproduces Python's round-to-nearest, ties-to-even behaviour for this final positive channel quantisation.</p>
+<h2>Important limitations</h2>
+<p>This algorithm maps a wavelength to an approximate screen RGB colour. A monitor cannot generally reproduce a true monochromatic spectral stimulus exactly: the result depends on display primaries, gamut, calibration, brightness, ambient light and viewing conditions. The game is therefore a colour-estimation challenge, not a calibrated spectrometer or a precise colour-matching experiment.</p>
+<p><a href="index.html">Return to the game →</a></p>
+</section></main></body></html>
