@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#111827"><title>Wavelength — Colour Guessing Game</title>
+<meta name="theme-color" content="#111827"><title>Waveguessr</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1020;--panel:#151d31;--panel2:#1c2740;--text:#f3f4f6;--muted:#aab4c8;--accent:#78a9ff;--accent2:#a8c7ff;--border:#34415d;--danger:#ff9c9c}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:28px 16px;background:radial-gradient(ellipse at top,#172443 0,var(--bg) 55%);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
@@ -34,7 +34,7 @@ button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:3px}
 <div class="roundline"><span id="roundLabel">Round 1 of 5</span><span id="difficultyLabel">Standard</span></div>
 <div class="bar"><div id="progress"></div></div><div id="swatch" class="swatch" role="img" aria-label="A colour corresponding to an unknown wavelength"></div>
 <p>Enter your estimate of the wavelength represented by this colour.</p>
-<form id="guessForm" novalidate><label for="guessInput">Your estimate (nm)</label>
+<form id="guessForm" novalidate><label for="guessInput">Your estimate in nm</label>
 <input id="guessInput" type="number" inputmode="numeric" min="380" max="700" step="1" placeholder="e.g. 532" autocomplete="off" required>
 <div class="hint">Enter a whole number from 380 to 700 nm. You can press Enter to submit.</div><div id="inputError" class="error" role="alert"></div><button type="submit" id="submitBtn">Submit estimate</button></form></section>
 
